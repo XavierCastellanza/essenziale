@@ -1,6 +1,10 @@
 # Essenziale · Browser Android con adblock integrato
 
-**Essenziale** è un browser per Android basato su Chromium, con interfaccia in italiano. **RobeWare BurnWalls** blocca pubblicità e tracker ed è già incluso nell’APK. Puoi regolare il blocco per ogni sito dal menu delle estensioni.
+## RobeWare BurnWalls e Gplus
+
+BurnWalls nasce da un fork di **Hover** e **Gplus**, due estensioni storiche per il blocco della pubblicità e dei paywall, aggiornate per Essenziale e adattate a Manifest V3.
+
+**Essenziale** è un browser per Android basato su Chromium, con interfaccia in italiano. **RobeWare BurnWalls** è già integrato nell’APK e blocca anche i tracker. Dal menu delle estensioni puoi regolare il blocco per ogni sito.
 
 **[Scarica Essenziale v52 per Android](https://github.com/XavierCastellanza/essenziale/releases/download/v52/Essenziale-Android-v52-Gplus.apk)** · [Novità e sorgenti](https://github.com/XavierCastellanza/essenziale/releases/tag/v52) · [Verifica SHA-256](https://github.com/XavierCastellanza/essenziale/releases/download/v52/Essenziale-v52.sha256)
 
@@ -15,9 +19,7 @@
 - **Aspetto** · Scegli il tema chiaro, scuro o di sistema. Puoi estendere il tema scuro ai siti compatibili.
 - **Download** · Salva i file in Download oppure scegli una delle altre cartelle supportate da Android.
 
-## RobeWare BurnWalls e Gplus
-
-BurnWalls nasce da un fork di **Hover** e **Gplus**, due estensioni storiche per il blocco della pubblicità e dei paywall, aggiornate per Essenziale e adattate a Manifest V3.
+## Accesso agli speciali Gplus
 
 La v52 include **BurnWalls 73.0.4**. Se uno speciale Gplus mostra solo un’immagine di anteprima, usa **Accedi** per aprire il modulo del sito. Poi tocca **Apri speciale** o l’immagine per tornare alla pagina originale. La disponibilità dei capitoli dipende dalla sessione riconosciuta dal sito.
 
