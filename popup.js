@@ -95,8 +95,8 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const url = new URL(tabs[0].url);
     activeHost = /^https?:$/.test(url.protocol) ? url.hostname.toLowerCase() : "";
   } catch (_) { activeHost = ""; }
-  const isGazzetta = /(^|\.)gazzetta\.it$/.test(activeHost);
-  $("site").textContent = isGazzetta ? "G+" : (activeHost || "Pagina interna del browser");
+  const isGplus = /(^|\.)gazzetta\.it$/.test(activeHost);
+  $("site").textContent = isGplus ? "G+" : (activeHost || "Pagina interna del browser");
   readToggles();
   refreshSite();
 });

@@ -2,7 +2,7 @@
 
 ## Componenti correnti
 
-La base è Essenziale per Android, versione `153.0.8010.37-essenziale.50`. Il motore Chromium e gli hook di avvio sono conservati nell'APK; `classes5.dex` contiene gli helper `org.essenziale.runtime`.
+La base è Essenziale per Android, versione `153.0.8010.37-essenziale.51`. Il motore Chromium e gli hook di avvio sono conservati nell'APK; `classes5.dex` contiene gli helper `org.essenziale.runtime`.
 
 - `SettingsExtras`: traduzioni, gestione del ciclo di vita delle impostazioni, selezione della cartella e gestione del risultato SAF.
 - `SettingsHome`: composizione e raggruppamento delle preferenze native; conserva i relativi gestori di click. Tiene conto del contenitore `MultiColumnSettings`.
@@ -27,6 +27,10 @@ Riferimenti: [Storage Access Framework](https://developer.android.com/training/d
 
 ## Verifiche e limiti
 
-La v50 è stata firmata e installata su Pixel 9 Pro. Sono stati controllati avvio, raggruppamento delle impostazioni, assenza della voce Tema duplicata e resa dei testi italiani; la selezione del tema scuro nativo è stata verificata. La correzione Gazzetta è stata controllata su pagina reale, inclusi testo e footer.
+La v51 aggiorna i testi del modulo a Gplus e include BurnWalls 73.0.3. La build è stata assemblata e verificata; le prove sul dispositivo descritte sotto riguardano la v50, da cui deriva.
+
+La v50 è stata firmata e installata su Pixel 9 Pro. Sono stati controllati avvio, raggruppamento delle impostazioni, assenza della voce Tema duplicata e resa dei testi italiani; la selezione del tema scuro nativo è stata verificata. La correzione Gplus è stata controllata su pagina reale, inclusi testo e footer.
 
 La scelta diretta Download introdotta nella v50 richiede ancora una prova completa di download di un file nella cartella scelta. Le prove svolte non garantiscono la compatibilità con ogni dispositivo, sito o provider documentale.
+
+Verifica aggiuntiva Gplus: il tocco su un collegamento nell'elenco apre correttamente la pagina dell'articolo. Alcune risposte del sito contengono però soltanto una preview, con `articleBody` vuoto; in uno speciale i capitoli sono disegnati in un'unica immagine senza collegamenti HTML. Il modulo non può ricostruire contenuti e collegamenti che il server non ha fornito. L'accesso completo a quei contenuti dipende dalla risposta del sito e dalla sessione di accesso.

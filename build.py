@@ -72,8 +72,8 @@ def package(base, old_version, new_version, merged):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', required=True, type=Path)
-    parser.add_argument('--base-version', type=int, default=50)
-    parser.add_argument('--version', type=int, default=51)
+    parser.add_argument('--base-version', type=int, default=51)
+    parser.add_argument('--version', type=int, default=52)
     parser.add_argument('--keystore', type=Path)
     parser.add_argument('--alias', default='essenziale')
     parser.add_argument('--ks-pass-file', type=Path)

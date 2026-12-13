@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * Modulo Gazzetta G+ basato su gplus-unlocker
+ * Modulo Gplus basato su gplus-unlocker
  * Copyright (c) 2023 Salvatore Santagati - licenza MIT
  * https://github.com/salsan/gplus-unlocker
  * Riscritto per Manifest V3 dentro robeware BurnWall.
@@ -55,8 +55,8 @@
     } catch (_) { /* contesto estensione non piu' valido */ }
   }
 
-  /* ---------- Gazzetta G+ ---------- */
-  const isGazzetta = /(^|\.)gazzetta\.it$/i.test(location.hostname);
+  /* ---------- Gplus ---------- */
+  const isGplus = /(^|\.)gazzetta\.it$/i.test(location.hostname);
 
   // Stesso schema dell'originale: niente "_preview" + parametro Google Showcase.
   function showcaseUrl() {
@@ -65,7 +65,7 @@
 
   function isPreviewUrl() {
     // Qualunque pagina "_preview.shtml", con o senza ID numerico davanti:
-    // Gazzetta la mostra sia per i Google Showcase sia per gli slug testuali.
+    // Gplus la mostra sia per i Google Showcase sia per gli slug testuali.
     return /_preview\.shtml(?:[?#]|$)/.test(location.pathname + location.search);
   }
 
@@ -224,7 +224,7 @@
     if (overlap > 1) footer.style.setProperty("margin-top", (24 + overlap) + "px", "important");
   }
 
-  function unlockGazzetta() {
+  function unlockGplus() {
     injectGplusStyle();
     let timer = null;
     let resizeObserver = null;
@@ -264,7 +264,7 @@
   }
 
   function watchForWall() {
-    const check = () => { if (wallVisible()) { unlockGazzetta(); return true; } return false; };
+    const check = () => { if (wallVisible()) { unlockGplus(); return true; } return false; };
     if (check()) return;
     const observer = new MutationObserver(() => { if (check()) observer.disconnect(); });
     const attach = () => observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -425,7 +425,7 @@
   }
 
   function gazzettaModule() {
-    if (!isGazzetta) return;
+    if (!isGplus) return;
     try {
       chrome.storage.local.get(["paywall", "gplusOn", "excludedSites"], (state) => {
         if (chrome.runtime.lastError) return;
@@ -436,7 +436,7 @@
             // attempting another navigation. JSON-LD may arrive after document_start.
             const paragraphs = articleParagraphs();
             if (paragraphs.length && shouldReplace(paragraphs)) {
-              unlockGazzetta();
+              unlockGplus();
               return;
             }
             // The navigation guard runs after document commit, unlike DNR.
@@ -451,7 +451,7 @@
           }
           return;
         }
-        if (gplusMode()) { unlockGazzetta(); return; }
+        if (gplusMode()) { unlockGplus(); return; }
         // Pagina normale: se compare comunque il muro, lo rimuoviamo e recuperiamo il testo.
         watchForWall();
       });
