@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RobeWare BurnWalls",
-  "version": "73.0.3",
+  "version": "73.0.4",
   "description": "RobeWare BurnWalls: annienta pubblicità, tracker e paywall (compreso Gplus).",
   "minimum_chrome_version": "110",
   "permissions": [

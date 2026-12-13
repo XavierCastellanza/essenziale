@@ -69,6 +69,68 @@
     return /_preview\.shtml(?:[?#]|$)/.test(location.pathname + location.search);
   }
 
+  // Gli speciali possono mostrare i capitoli come una sola immagine.
+  // Mantieni raggiungibile l'accesso del sito e riapri la pagina originale.
+  function specialPreview() {
+    if (!isPreviewUrl() || !location.pathname.endsWith("_preview.shtml")) return false;
+    const images = Array.from(document.querySelectorAll(
+      '.card-mob img[src*="/speciali/"], .card-desk img[src*="/speciali/"]'
+    )).filter(img => /\/img-preview(?:-mob)?\.jpg(?:[?#]|$)/.test(img.src) &&
+      !img.closest("a, button, [role=button], [onclick]") && !img.hasAttribute("usemap"));
+    if (!images.length || articleParagraphs().length) return false;
+    const anchor = images[0].closest(".preview-block") || images[0].parentElement;
+    const access = () => document.querySelector(".bck-freemium__wall .is--active a.access-link") ||
+      document.querySelector(".bck-freemium__wall a.access-link");
+    if (!access() || !document.querySelector(".bck-modal-login")) return true;
+    if (document.getElementById("robeware-special-access")) return true;
+    const original = new URL(location.href);
+    original.pathname = original.pathname.replace(/_preview\.shtml$/, ".shtml");
+    original.search = "";
+    original.hash = "";
+    const panel = document.createElement("div");
+    panel.id = "robeware-special-access";
+    panel.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px 8px;background:#171717;color:white;text-align:center";
+    const hint = document.createElement("p");
+    hint.style.cssText = "flex-basis:100%;margin:0 0 4px;color:inherit;font:15px/1.4 system-ui";
+    hint.textContent = new URLSearchParams(location.search).get("reason") === "unauthenticated"
+      ? "Gplus non riconosce la sessione. Accedi e riapri lo speciale."
+      : "Anteprima Gplus. Dopo l’accesso, tocca Apri speciale.";
+    const login = document.createElement("button");
+    login.type = "button";
+    login.textContent = "Accedi";
+    const retry = document.createElement("a");
+    retry.href = original.href;
+    retry.textContent = "Apri speciale";
+    for (const control of [login, retry]) {
+      control.style.cssText = "display:inline-block;padding:12px 16px;border:1px solid #fff;border-radius:22px;font:600 15px/20px system-ui;text-decoration:none;background:#171717;color:#fff;cursor:pointer";
+    }
+    retry.style.background = "#fff";
+    retry.style.color = "#171717";
+    login.addEventListener("click", () => {
+      access()?.click();
+      // Se il sito non ha ancora attivato il modulo, lascia i controlli nativi.
+      setTimeout(() => {
+        if (!document.querySelector(".bck-modal-login.is-active")) {
+          document.getElementById(GPLUS_STYLE_ID)?.remove();
+          document.querySelector(".bck-freemium__wall")?.scrollIntoView({block:"center"});
+        }
+      }, 500);
+    });
+    panel.append(hint, login, retry);
+    anchor.before(panel);
+    for (const img of images) {
+      const link = document.createElement("a");
+      link.href = original.href;
+      link.setAttribute("aria-label", "Apri lo speciale Gplus");
+      link.style.cssText = "display:block;width:100%";
+      img.style.maxWidth = "100%";
+      img.before(link);
+      link.appendChild(img);
+    }
+    injectGplusStyle();
+    return true;
+  }
+
   function pickBody(node, depth) {
     if (!node || depth > 6) return "";
     if (Array.isArray(node)) {
@@ -432,6 +494,7 @@
         if (state.paywall === false || state.gplusOn === false || isExcluded(state)) return;
         if (isPreviewUrl()) {
           const handlePreview = () => {
+            if (specialPreview()) return;
             // Read the article data already supplied in the preview before
             // attempting another navigation. JSON-LD may arrive after document_start.
             const paragraphs = articleParagraphs();

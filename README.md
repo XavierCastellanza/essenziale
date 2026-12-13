@@ -1,25 +1,25 @@
-# Essenziale per Android
+# Essenziale · Browser Android con adblock integrato
 
-**Essenziale è un browser per Android basato su Chromium, con un adblock integrato: RobeWare BurnWalls.** BurnWalls nasce come fork e rielaborazione di **Hover** e **Gplus**, due progetti storici di blocco pubblicità e anti paywall, ripresi e aggiornati per questa integrazione Android.
+**Essenziale** è un browser per Android basato su Chromium, con interfaccia in italiano. **RobeWare BurnWalls** blocca pubblicità e tracker ed è già incluso nell’APK. Puoi regolare il blocco per ogni sito dal menu delle estensioni.
 
-La versione inclusa di BurnWalls è **73.0.3**, adattata a Manifest V3. Riunisce blocco di pubblicità e tracker, funzioni anti paywall, controlli per singolo sito e correzioni dedicate a Gplus, compresi i cicli di reindirizzamento e il testo coperto dal footer. La compatibilità dipende dal sito e può cambiare.
+**[Scarica Essenziale v52 per Android](https://github.com/XavierCastellanza/essenziale/releases/download/v52/Essenziale-Android-v52-Gplus.apk)** · [Novità e sorgenti](https://github.com/XavierCastellanza/essenziale/releases/tag/v52) · [Verifica SHA-256](https://github.com/XavierCastellanza/essenziale/releases/download/v52/Essenziale-v52.sha256)
 
-## Funzioni del browser
+## Personalizza il browser
 
-- Interfaccia e impostazioni in italiano, organizzate per categoria.
-- Siti nella schermata iniziale senza il precedente limite di 8/10 elementi.
-- Aggiunta, rinomina e rimozione dei siti con aggiornamento della schermata iniziale.
-- Importazione ed esportazione dei preferiti tramite file.
-- Google come motore di ricerca predefinito.
-- Tema chiaro/scuro nelle impostazioni di personalizzazione.
-- Scelta della destinazione dei download, con accesso diretto a Download e alle cartelle pubbliche supportate da Android.
-- RobeWare BurnWalls incorporato nell'APK, senza dover installare separatamente l'estensione.
+| Impostazioni in italiano | Tema scuro |
+| :---: | :---: |
+| <img src="docs/immagini/impostazioni.png" width="260" alt="Impostazioni di Essenziale con le sezioni Personalizzazione, Navigazione e Privacy e protezione"> | <img src="docs/immagini/tema-scuro.png" width="260" alt="Tema scuro di Essenziale con la possibilità di applicarlo anche ai siti compatibili"> |
 
-## Scaricare e installare
+- **Nuova scheda** · Aggiungi, rinomina e rimuovi i tuoi siti preferiti anche oltre i primi dieci. Google è il motore di ricerca predefinito.
+- **Preferiti** · Esporta i segnalibri in un file e importali su un altro dispositivo.
+- **Aspetto** · Scegli il tema chiaro, scuro o di sistema. Puoi estendere il tema scuro ai siti compatibili.
+- **Download** · Salva i file in Download oppure scegli una delle altre cartelle supportate da Android.
 
-L'APK Android è nella sezione [Releases](../../releases). La build di riferimento è **v51**, versione Android `153.0.8010.37-essenziale.51`, package `org.essenziale.lite`.
+## RobeWare BurnWalls e Gplus
 
+BurnWalls nasce da un fork di **Hover** e **Gplus**, due estensioni storiche per il blocco della pubblicità e dei paywall, aggiornate per Essenziale e adattate a Manifest V3.
 
+La v52 include **BurnWalls 73.0.4**. Se uno speciale Gplus mostra solo un’immagine di anteprima, usa **Accedi** per aprire il modulo del sito. Poi tocca **Apri speciale** o l’immagine per tornare alla pagina originale. La disponibilità dei capitoli dipende dalla sessione riconosciuta dal sito.
 
 ## Cosa contiene questo repository
 
@@ -30,7 +30,7 @@ Il percorso di build fornito parte dall'APK Essenziale v51, ne conserva il motor
 | File | Contenuto |
 | --- | --- |
 | `Settings*.java` | Sorgenti correnti delle impostazioni Android |
-| `background.js`, `content.js`, `popup.*`, `manifest.json` | BurnWalls 73.0.3: JavaScript, popup e manifest |
+| `background.js`, `content.js`, `popup.*`, `manifest.json` | BurnWalls 73.0.4, JavaScript, popup e manifest |
 | `build.py`, `Merge*.java`, `*.java.in` | Generatore del caricatore, compilazione, merge DEX e packaging |
 | `Dockerfile` | Toolchain Android in Docker |
 | `Reference-*.java.txt` | Sorgenti di riferimento recuperati dai DEX e patcher storico |
@@ -43,4 +43,3 @@ Il percorso di build fornito parte dall'APK Essenziale v51, ne conserva il motor
 - [Chromium](https://www.chromium.org/): motore e componenti del browser.
 
 Questo progetto è indipendente dai rispettivi autori. Le attribuzioni e le licenze dei componenti originali restano valide: vedere [NOTICE.md](NOTICE.md).
-

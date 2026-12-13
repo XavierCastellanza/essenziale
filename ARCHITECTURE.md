@@ -27,6 +27,8 @@ Riferimenti: [Storage Access Framework](https://developer.android.com/training/d
 
 ## Verifiche e limiti
 
+Nella v52 BurnWalls 73.0.4 riconosce le anteprime statiche degli speciali Gplus. Conserva il modulo di accesso del sito e aggiunge collegamenti alla pagina originale dello stesso dominio. Sul Pixel 9 Pro il tocco sull'immagine ha generato una nuova navigazione e il pulsante Accedi ha aperto il modulo del sito. La risposta di prova era ancora un'anteprima con sessione non autenticata. La visualizzazione dei capitoli dopo l'accesso resta da verificare.
+
 La v51 aggiorna i testi del modulo a Gplus e include BurnWalls 73.0.3. La build è stata assemblata e verificata; le prove sul dispositivo descritte sotto riguardano la v50, da cui deriva.
 
 La v50 è stata firmata e installata su Pixel 9 Pro. Sono stati controllati avvio, raggruppamento delle impostazioni, assenza della voce Tema duplicata e resa dei testi italiani; la selezione del tema scuro nativo è stata verificata. La correzione Gplus è stata controllata su pagina reale, inclusi testo e footer.
