@@ -1,3 +1,5 @@
+<img align="right" src="docs/immagini/essenziale.png" width="112" height="112" alt="Logo di Essenziale">
+
 # Essenziale · Browser Android con adblock integrato
 
 ## RobeWare BurnWalls e Gplus
