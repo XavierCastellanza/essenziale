@@ -10,6 +10,8 @@
   const STYLE_ID = "robeware-burnwall-cosmetic";
   const GPLUS_STYLE_ID = "robeware-burnwall-gplus-style";
   const GPLUS_BOX_ID = "robeware-burnwall-gplus";
+  const CHAPTERS = ".chapter-view-spc, .menu-root-spc, [data-chapter], .mySwiper .swiper-slide";
+  const SPECIAL_CONTENT = CHAPTERS + ", .rcs_pitch-manager-pagelle";
   const SELECTORS = [
     '[id^="google_ads_"]', '[id^="div-gpt-ad"]', '[id^="ad-container"]',
     '[id^="ad_slot"]', '[id^="ad-slot"]', '[class^="ad-container"]',
@@ -69,6 +71,28 @@
     return /_preview\.shtml(?:[?#]|$)/.test(location.pathname + location.search);
   }
 
+  // Il sito aggiorna le altezze anche dopo il caricamento. Intervieni solo
+  // sui contenitori esterni, mai sullo scorrimento interno dei capitoli.
+  function installArticleLayout() {
+    if (document.getElementById("robeware-gplus-layout")) return;
+    const style = document.createElement("style");
+    style.id = "robeware-gplus-layout";
+    const media = SPECIAL_CONTENT + ', .card-mob img[src*="/speciali/"], .card-desk img[src*="/speciali/"]';
+    const section = ".body-article:has(" + media + ")";
+    style.textContent =
+      "#l-main:has(.body-article :is(" + media + ")),#l-main " + section +
+      "{height:auto!important;max-height:none!important;overflow:visible!important}" +
+      "#l-main " + section + " :is(.card-desk,.card-mob) img[src*='/speciali/']" +
+      "{max-width:100%!important;height:auto!important}" +
+      "#l-main:has(.body-article :is(" + media + ")) ~ #l-footer{clear:both!important}" +
+      ".body-article:has(" + CHAPTERS + ") #robeware-special-access{display:none!important}";
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function interactiveArticle() {
+    return !!document.querySelector("#l-main .body-article :is(" + SPECIAL_CONTENT + ")");
+  }
+
   // Gli speciali possono mostrare i capitoli come una sola immagine.
   // Mantieni raggiungibile l'accesso del sito e riapri la pagina originale.
   function specialPreview() {
@@ -92,9 +116,7 @@
     panel.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px 8px;background:#171717;color:white;text-align:center";
     const hint = document.createElement("p");
     hint.style.cssText = "flex-basis:100%;margin:0 0 4px;color:inherit;font:15px/1.4 system-ui";
-    hint.textContent = new URLSearchParams(location.search).get("reason") === "unauthenticated"
-      ? "Gplus non riconosce la sessione. Accedi e riapri lo speciale."
-      : "Anteprima Gplus. Dopo l’accesso, tocca Apri speciale.";
+    hint.textContent = "Anteprima Gplus. Tocca l’immagine per aprire lo speciale.";
     const login = document.createElement("button");
     login.type = "button";
     login.textContent = "Accedi";
@@ -187,6 +209,7 @@
   }
 
   function renderArticle(paragraphs) {
+    if (interactiveArticle()) return;
     const box = document.createElement("div");
     box.id = GPLUS_BOX_ID;
     box.className = "container-last-content-desktop";
@@ -202,8 +225,7 @@
     // svuotarlo lascerebbe la pagina vuota.
     const sicuro = (el) => el && !el.querySelector("header, nav, footer, h1") &&
       (el.textContent || "").length <= testoArticolo * 3 + 500;
-    const blocks = document.querySelectorAll("div.content");
-    const target = blocks.length ? blocks[blocks.length - 1] : document.querySelector('[itemprop="articleBody"]');
+    const target = articleTarget();
     if (target) {
       if (!sicuro(target)) return;
       target.textContent = "";
@@ -219,19 +241,27 @@
     return /[?&]gaa_at=g(?:&|$)/.test(location.search);
   }
 
+  function articleTarget() {
+    const scope = document.querySelector("#l-main .body-article") || document;
+    const body = scope.querySelector('[itemprop="articleBody"]:not(meta)');
+    if (body) return body;
+    const blocks = scope.querySelectorAll("div.content:not(.subtitle-content)");
+    return blocks[blocks.length - 1];
+  }
+
   function visibleArticleLength() {
-    const blocks = document.querySelectorAll("div.content");
-    const target = blocks.length ? blocks[blocks.length - 1] : document.querySelector('[itemprop="articleBody"]');
+    const target = articleTarget();
     return target ? (target.textContent || "").trim().length : 0;
   }
 
   // Sostituisce il corpo solo se: c'e' il muro, oppure siamo in modalita' G+ e
   // il testo completo nel JSON-LD e' chiaramente piu' lungo di quello mostrato.
   function shouldReplace(paragraphs) {
-    if (wallVisible()) return true;
-    if (!gplusMode() && !isPreviewUrl()) return false;
+    if (interactiveArticle()) return false;
     const full = paragraphs.join(" ").length;
-    return full > visibleArticleLength() * 1.2 + 200;
+    const current = visibleArticleLength();
+    if (wallVisible()) return full > current;
+    return (gplusMode() || isPreviewUrl()) && full > current * 1.2 + 200;
   }
 
   function hideFreemiumNotice() {
@@ -251,7 +281,7 @@
   // overflow nascosto: si vedono le prime righe e il resto e' tagliato.
   function unclipArticle() {
     const seen = new Set();
-    for (const p of document.querySelectorAll("p")) {
+    for (const p of document.querySelectorAll('#l-main .body-article div.content p, [itemprop="articleBody"] p')) {
       let node = p.parentElement;
       for (let i = 0; i < 12 && node && node !== document.body && node !== document.documentElement; i++, node = node.parentElement) {
         if (seen.has(node)) continue;
@@ -294,6 +324,7 @@
     const attempt = () => {
       timer = null;
       if (!document.body) return;
+      if (interactiveArticle()) return;
       if (gplusMode()) hideFreemiumNotice();
       if (gplusMode() || isPreviewUrl()) unclipArticle();
       if (!document.getElementById(GPLUS_BOX_ID)) {
@@ -492,8 +523,10 @@
       chrome.storage.local.get(["paywall", "gplusOn", "excludedSites"], (state) => {
         if (chrome.runtime.lastError) return;
         if (state.paywall === false || state.gplusOn === false || isExcluded(state)) return;
+        installArticleLayout();
         if (isPreviewUrl()) {
           const handlePreview = () => {
+            if (document.querySelector("#l-main .body-article :is(" + CHAPTERS + ")")) return;
             if (specialPreview()) return;
             // Read the article data already supplied in the preview before
             // attempting another navigation. JSON-LD may arrive after document_start.

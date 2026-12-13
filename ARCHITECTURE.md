@@ -2,7 +2,7 @@
 
 ## Componenti correnti
 
-La base è Essenziale per Android, versione `153.0.8010.37-essenziale.51`. Il motore Chromium e gli hook di avvio sono conservati nell'APK; `classes5.dex` contiene gli helper `org.essenziale.runtime`.
+La base è Essenziale per Android, versione `153.0.8010.37-essenziale.52`. Il motore Chromium e gli hook di avvio sono conservati nell'APK; `classes5.dex` contiene gli helper `org.essenziale.runtime`.
 
 - `SettingsExtras`: traduzioni, gestione del ciclo di vita delle impostazioni, selezione della cartella e gestione del risultato SAF.
 - `SettingsHome`: composizione e raggruppamento delle preferenze native; conserva i relativi gestori di click. Tiene conto del contenitore `MultiColumnSettings`.
@@ -26,6 +26,8 @@ Riferimenti: [Storage Access Framework](https://developer.android.com/training/d
 `Reference-PatchV27.java.txt` conserva il patcher storico degli hook del browser. Non è il percorso di assemblaggio della v50. I simboli obfuscati (`n13`, `m0g`, `iu8` e altri) dipendono dalla specifica base: una nuova versione Chromium richiede un porting.
 
 ## Verifiche e limiti
+
+La v53 include BurnWalls 73.0.5. Sul Pixel 9 Pro abbiamo verificato che il piè di pagina non copre più le immagini di due speciali né la legenda delle pagelle. Abbiamo verificato anche la lettura fino in fondo di due articoli. Per i capitoli interattivi abbiamo usato una pagina di prova. I due speciali reali hanno restituito solo immagini di anteprima.
 
 Nella v52 BurnWalls 73.0.4 riconosce le anteprime statiche degli speciali Gplus. Conserva il modulo di accesso del sito e aggiunge collegamenti alla pagina originale dello stesso dominio. Sul Pixel 9 Pro il tocco sull'immagine ha generato una nuova navigazione e il pulsante Accedi ha aperto il modulo del sito. La risposta di prova era ancora un'anteprima con sessione non autenticata. La visualizzazione dei capitoli dopo l'accesso resta da verificare.
 
