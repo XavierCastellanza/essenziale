@@ -1,0 +1,8 @@
+package org.essenziale.runtime;
+
+import android.app.Activity;
+
+/** Compile-only placeholder; the APK already contains the real class. */
+public final class ExtraHomeSites {
+    public static void lockGoogle(Activity activity) {}
+}

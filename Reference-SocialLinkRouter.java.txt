@@ -1,0 +1,217 @@
+package org.essenziale.runtime;
+
+import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/* JADX INFO: loaded from: /workspace/work/apk-importexport/classes5.dex */
+public final class SocialLinkRouter {
+    private static final Set<String> INTERNAL = new HashSet();
+
+    static {
+        String[] strArr = {"about", "chrome", "chrome-native", "devtools", "chrome-devtools", "javascript", "data", "file", "content", "blob"};
+        for (int i = 0; i < 10; i++) {
+            INTERNAL.add(strArr[i]);
+        }
+    }
+
+    private SocialLinkRouter() {
+    }
+
+    private static Object field(Object obj, String str) throws Exception {
+        for (Class<?> superclass = obj instanceof Class ? (Class) obj : obj.getClass(); superclass != null; superclass = superclass.getSuperclass()) {
+            try {
+                Field declaredField = superclass.getDeclaredField(str);
+                declaredField.setAccessible(true);
+                return declaredField.get(obj instanceof Class ? null : obj);
+            } catch (NoSuchFieldException e) {
+            }
+        }
+        throw new NoSuchFieldException(str);
+    }
+
+    private static Object call(Object obj, String str, Object... objArr) throws Exception {
+        boolean z = obj instanceof Class;
+        for (Method method : (z ? (Class) obj : obj.getClass()).getMethods()) {
+            if (method.getName().equals(str) && method.getParameterTypes().length == objArr.length) {
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                boolean z2 = true;
+                for (int i = 0; i < parameterTypes.length; i++) {
+                    if (objArr[i] != null && !parameterTypes[i].isPrimitive() && !parameterTypes[i].isInstance(objArr[i])) {
+                        z2 = false;
+                    }
+                }
+                if (z2) {
+                    method.setAccessible(true);
+                    if (z) {
+                        obj = null;
+                    }
+                    return method.invoke(obj, objArr);
+                }
+            }
+        }
+        throw new NoSuchMethodException(str);
+    }
+
+    private static boolean eligible(Object obj) throws Exception {
+        return (!Boolean.TRUE.equals(field(obj, "k")) || !Boolean.TRUE.equals(field(obj, "j")) || Boolean.TRUE.equals(field(obj, "i")) || Boolean.TRUE.equals(field(obj, "m")) || Boolean.TRUE.equals(field(obj, "n")) || Boolean.TRUE.equals(field(obj, "b"))) ? false : true;
+    }
+
+    private static boolean valid(ResolveInfo resolveInfo, String str, Set<String> set, boolean z) {
+        if (resolveInfo == null || resolveInfo.activityInfo == null || !resolveInfo.activityInfo.exported || !resolveInfo.activityInfo.enabled || str.equals(resolveInfo.activityInfo.packageName)) {
+            return false;
+        }
+        return (z && set.contains(resolveInfo.activityInfo.packageName)) ? false : true;
+    }
+
+    public static Object open(Object obj, Object obj2) {
+        String str;
+        try {
+            if (!eligible(obj2)) {
+                return null;
+            }
+            Context context = (Context) call(field(obj, "a"), "b", new Object[0]);
+            if ((context instanceof Activity) && !((Activity) context).isFinishing()) {
+                KeyguardManager keyguardManager = (KeyguardManager) context.getSystemService("keyguard");
+                if (keyguardManager != null && keyguardManager.isKeyguardLocked()) {
+                    return null;
+                }
+                String str2 = (String) call(field(obj2, "a"), "k", new Object[0]);
+                Uri data = Uri.parse(str2);
+                if (!"intent".equals(data.getScheme())) {
+                    str = null;
+                } else {
+                    Intent uri = Intent.parseUri(str2, 1);
+                    data = uri.getData();
+                    str = uri.getPackage();
+                }
+                if (data != null && data.getScheme() != null && !INTERNAL.contains(data.getScheme().toLowerCase(Locale.ROOT))) {
+                    for (String str3 : str != null ? socialPackages(str) : socialPackages(data)) {
+                        if (openSocial(context, data, str3)) {
+                            return sentinel();
+                        }
+                    }
+                    boolean z = "https".equalsIgnoreCase(data.getScheme()) || "http".equalsIgnoreCase(data.getScheme());
+                    Intent intentAddCategory = new Intent("android.intent.action.VIEW", data).addCategory("android.intent.category.BROWSABLE");
+                    PackageManager packageManager = context.getPackageManager();
+                    HashSet hashSet = new HashSet();
+                    if (z) {
+                        for (ResolveInfo resolveInfo : packageManager.queryIntentActivities(new Intent("android.intent.action.VIEW", Uri.parse("https://example.com/")).addCategory("android.intent.category.BROWSABLE"), 65536)) {
+                            if (resolveInfo.activityInfo != null) {
+                                hashSet.add(resolveInfo.activityInfo.packageName);
+                            }
+                        }
+                    }
+                    if (str != null) {
+                        intentAddCategory.setPackage(str);
+                    } else if (isMaps(data)) {
+                        intentAddCategory.setPackage("com.google.android.apps.maps");
+                    }
+                    List<ResolveInfo> listQueryIntentActivities = packageManager.queryIntentActivities(intentAddCategory, 65536);
+                    ResolveInfo resolveInfoResolveActivity = packageManager.resolveActivity(intentAddCategory, 65536);
+                    ResolveInfo resolveInfo2 = null;
+                    for (ResolveInfo resolveInfo3 : listQueryIntentActivities) {
+                        if (valid(resolveInfo3, context.getPackageName(), hashSet, z)) {
+                            if (resolveInfoResolveActivity != null && resolveInfoResolveActivity.activityInfo != null && resolveInfoResolveActivity.activityInfo.packageName.equals(resolveInfo3.activityInfo.packageName)) {
+                                resolveInfo2 = resolveInfo3;
+                                break;
+                            }
+                            if (resolveInfo2 == null || resolveInfo3.match > resolveInfo2.match || (resolveInfo3.match == resolveInfo2.match && resolveInfo3.priority > resolveInfo2.priority)) {
+                                resolveInfo2 = resolveInfo3;
+                            }
+                        }
+                    }
+                    if (resolveInfo2 == null) {
+                        return null;
+                    }
+                    intentAddCategory.setComponent(new ComponentName(resolveInfo2.activityInfo.packageName, resolveInfo2.activityInfo.name));
+                    context.startActivity(intentAddCategory);
+                    return sentinel();
+                }
+                return null;
+            }
+            return null;
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+
+    private static String[] socialPackages(String str) {
+        if ("com.facebook.katana".equals(str) || "com.facebook.lite".equals(str) || "com.goldfacebook.katana".equals(str)) {
+            return new String[]{str};
+        }
+        if ("com.instagram.android".equals(str) || "com.instagram.lite".equals(str)) {
+            return new String[]{str};
+        }
+        return new String[0];
+    }
+
+    private static String[] socialPackages(Uri uri) {
+        if (uri == null || uri.getHost() == null) {
+            return new String[0];
+        }
+        String lowerCase = uri.getHost().toLowerCase(Locale.ROOT);
+        if (lowerCase.equals("facebook.com") || lowerCase.endsWith(".facebook.com") || lowerCase.equals("fb.com") || lowerCase.endsWith(".fb.com") || lowerCase.equals("fb.watch")) {
+            return new String[]{"com.facebook.katana", "com.facebook.lite", "com.goldfacebook.katana"};
+        }
+        if (lowerCase.equals("instagram.com") || lowerCase.endsWith(".instagram.com") || lowerCase.equals("instagr.am") || lowerCase.endsWith(".instagr.am")) {
+            return new String[]{"com.instagram.android", "com.instagram.lite"};
+        }
+        return new String[0];
+    }
+
+    private static boolean openSocial(Context context, Uri uri, String str) {
+        try {
+            PackageManager packageManager = context.getPackageManager();
+            Intent intent = new Intent("android.intent.action.VIEW", uri).addCategory("android.intent.category.BROWSABLE").setPackage(str);
+            for (ResolveInfo resolveInfo : packageManager.queryIntentActivities(intent, 65536)) {
+                if (resolveInfo.activityInfo != null && resolveInfo.activityInfo.exported && resolveInfo.activityInfo.enabled && str.equals(resolveInfo.activityInfo.packageName)) {
+                    intent.setComponent(new ComponentName(str, resolveInfo.activityInfo.name));
+                    context.startActivity(intent);
+                    return true;
+                }
+            }
+            Intent launchIntentForPackage = packageManager.getLaunchIntentForPackage(str);
+            if (launchIntentForPackage == null) {
+                return false;
+            }
+            context.startActivity(launchIntentForPackage);
+            return true;
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    private static boolean isMaps(Uri uri) {
+        String host = uri.getHost();
+        String path = uri.getPath();
+        if (host == null) {
+            return "geo".equals(uri.getScheme()) || "google.navigation".equals(uri.getScheme());
+        }
+        String lowerCase = host.toLowerCase(Locale.ROOT);
+        if (!lowerCase.equals("maps.app.goo.gl") && !lowerCase.matches("maps\\.google\\.(com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})") && (!lowerCase.equals("goo.gl") || path == null || !path.startsWith("/maps"))) {
+            if ((!lowerCase.equals("google.com") && !lowerCase.matches("www\\.google\\.(com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})")) || path == null) {
+                return false;
+            }
+            if (!path.equals("/maps") && !path.startsWith("/maps/")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Object sentinel() throws Exception {
+        return Class.forName("fu4").getConstructor(Integer.TYPE, Integer.TYPE).newInstance(0, 0);
+    }
+}

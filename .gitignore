@@ -1,0 +1,28 @@
+# Build outputs and local inputs
+/input/
+/dist/
+/.build/
+*.apk
+*.idsig
+*.dex
+*.class
+__pycache__/
+
+# Signing material and private local configuration
+*.p12
+*.pfx
+*.jks
+*.keystore
+*password*
+*.pem
+*.key
+.env*
+local.properties
+
+# Personal device data and diagnostics
+logcat*
+screenshots/
+device-data/
+*.log
+.DS_Store
+Thumbs.db

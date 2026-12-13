@@ -1,0 +1,753 @@
+package org.essenziale.runtime;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Environment;
+import android.util.Log;
+import android.util.SparseArray;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/* JADX INFO: loaded from: /workspace/work/apk-importexport/classes5.dex */
+public final class ExtraHomeSites {
+    private static final String DOWNLOAD_FOLDER_PATH_KEY = "Essenziale.DownloadFolder.path";
+    private static final String KEY = "Essenziale.ExtraHomeSites.v1";
+    private static final String TAG = "Essenziale";
+    private static final String TEST_CLEANUP_KEY = "Essenziale.TestSitesCleanup.v2";
+
+    private ExtraHomeSites() {
+    }
+
+    private static Object field(Object obj, String str) throws Exception {
+        for (Class<?> superclass = obj instanceof Class ? (Class) obj : obj.getClass(); superclass != null; superclass = superclass.getSuperclass()) {
+            try {
+                Field declaredField = superclass.getDeclaredField(str);
+                declaredField.setAccessible(true);
+                return declaredField.get(obj instanceof Class ? null : obj);
+            } catch (NoSuchFieldException e) {
+            }
+        }
+        throw new NoSuchFieldException(str);
+    }
+
+    private static Object call(Object obj, String str, Object... objArr) throws Exception {
+        boolean z = obj instanceof Class;
+        for (Method method : (z ? (Class) obj : obj.getClass()).getMethods()) {
+            if (method.getName().equals(str) && method.getParameterTypes().length == objArr.length) {
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                boolean z2 = true;
+                for (int i = 0; i < parameterTypes.length; i++) {
+                    if (objArr[i] != null && !parameterTypes[i].isPrimitive() && !parameterTypes[i].isInstance(objArr[i])) {
+                        z2 = false;
+                    }
+                }
+                if (z2) {
+                    method.setAccessible(true);
+                    if (z) {
+                        obj = null;
+                    }
+                    return method.invoke(obj, objArr);
+                }
+            }
+        }
+        throw new NoSuchMethodException(str);
+    }
+
+    private static void applyOrder(Object obj, List list) throws Exception {
+        Method declaredMethod = Class.forName("org.essenziale.runtime.HomeOrder").getDeclaredMethod("apply", Object.class, List.class);
+        declaredMethod.setAccessible(true);
+        declaredMethod.invoke(null, obj, list);
+    }
+
+    private static Context browserContext(Object obj) throws Exception {
+        return (Context) field(field(obj, "c"), "a");
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static JSONArray read(Context context) {
+        try {
+            return new JSONArray(context.getSharedPreferences(context.getPackageName() + "_preferences", 0).getString(KEY, "[]"));
+        } catch (Throwable th) {
+            Log.w(TAG, "Extra home sites could not be read", th);
+            return new JSONArray();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static boolean write(Context context, JSONArray jSONArray) {
+        try {
+            return context.getSharedPreferences(context.getPackageName() + "_preferences", 0).edit().putString(KEY, jSONArray.toString()).commit();
+        } catch (Throwable th) {
+            Log.w(TAG, "Extra home sites could not be saved", th);
+            return false;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static String normalizeUrl(String str) {
+        if (str == null) {
+            return null;
+        }
+        String strTrim = str.trim();
+        if (strTrim.isEmpty() || strTrim.length() > 2083) {
+            return null;
+        }
+        if (!strTrim.contains("://")) {
+            strTrim = "https://" + strTrim;
+        }
+        try {
+            Uri uri = Uri.parse(strTrim);
+            String scheme = uri.getScheme();
+            if (scheme == null || uri.getHost() == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
+                return null;
+            }
+            try {
+                Class<?> cls = Class.forName("org.chromium.url.GURL");
+                return (String) cls.getMethod("k", new Class[0]).invoke(cls.getConstructor(String.class).newInstance(strTrim), new Object[0]);
+            } catch (Throwable th) {
+                return strTrim;
+            }
+        } catch (Throwable th2) {
+            return null;
+        }
+    }
+
+    private static String duplicateKey(String str) {
+        String str2 = "";
+        String strNormalizeUrl = normalizeUrl(str);
+        if (strNormalizeUrl == null) {
+            return null;
+        }
+        try {
+            Uri uri = Uri.parse(strNormalizeUrl);
+            String host = uri.getHost();
+            if (host == null) {
+                return strNormalizeUrl;
+            }
+            StringBuilder sb = new StringBuilder(host.toLowerCase(Locale.ROOT).replaceFirst("^www\\.", ""));
+            int port = uri.getPort();
+            if (port >= 0) {
+                sb.append(':').append(port);
+            }
+            String encodedPath = uri.getEncodedPath();
+            if (encodedPath != null && !"/".equals(encodedPath)) {
+                str2 = encodedPath;
+            }
+            return new Uri.Builder().scheme(uri.getScheme().toLowerCase(Locale.ROOT)).encodedAuthority(sb.toString()).encodedPath(str2).encodedQuery(uri.getEncodedQuery()).build().toString();
+        } catch (Throwable th) {
+            return strNormalizeUrl;
+        }
+    }
+
+    private static String titleKey(String str) {
+        return str == null ? "" : str.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String siteKey(String str, String str2) {
+        String strDuplicateKey = duplicateKey(str);
+        if (strDuplicateKey == null) {
+            return null;
+        }
+        return strDuplicateKey + "\u001f" + titleKey(str2);
+    }
+
+    private static String siteUrl(Object obj) throws Exception {
+        return (String) call(field(obj, "b"), "k", new Object[0]);
+    }
+
+    private static Object makeSuggestion(String str, String str2) throws Exception {
+        Object objNewInstance = Class.forName("org.chromium.url.GURL").getConstructor(String.class).newInstance(str2);
+        return Class.forName("org.chromium.chrome.browser.suggestions.mostvisited.MostVisitedSitesBridge").getMethod("makeSiteSuggestion", String.class, objNewInstance.getClass(), Integer.TYPE, Integer.TYPE, Integer.TYPE).invoke(null, str, objNewInstance, 0, 3, 1);
+    }
+
+    public static void append(Object obj, List list) {
+        try {
+            Context contextBrowserContext = browserContext(obj);
+            HashSet hashSet = new HashSet();
+            for (Object obj2 : list) {
+                try {
+                    if (((Integer) field(obj2, "d")).intValue() == 3) {
+                        hashSet.add(siteKey(siteUrl(obj2), String.valueOf(field(obj2, "a"))));
+                    }
+                } catch (Throwable th) {
+                }
+            }
+            JSONArray jSONArray = read(contextBrowserContext);
+            for (int i = 0; i < jSONArray.length(); i++) {
+                JSONObject jSONObjectOptJSONObject = jSONArray.optJSONObject(i);
+                if (jSONObjectOptJSONObject != null) {
+                    String strTrim = jSONObjectOptJSONObject.optString("title", "").trim();
+                    String strNormalizeUrl = normalizeUrl(jSONObjectOptJSONObject.optString("url", ""));
+                    String strSiteKey = siteKey(strNormalizeUrl, strTrim);
+                    if (!strTrim.isEmpty() && strTrim.length() <= 50 && strNormalizeUrl != null && strSiteKey != null && hashSet.add(strSiteKey)) {
+                        try {
+                            list.add(makeSuggestion(strTrim, strNormalizeUrl));
+                        } catch (Throwable th2) {
+                            Log.w(TAG, "Extra home site could not be rendered", th2);
+                        }
+                    }
+                }
+            }
+            applyOrder(obj, list);
+        } catch (Throwable th3) {
+            Log.w(TAG, "Extra home sites could not be appended", th3);
+        }
+    }
+
+    public static void addDialog(Object obj, View view) throws Exception {
+        final Object objField;
+        try {
+            objField = field(obj, "a");
+        } catch (Throwable th) {
+            objField = null;
+        }
+        try {
+            final Context context = view.getContext();
+            final EditText editText = new EditText(context);
+            editText.setSingleLine(true);
+            editText.setHint("Nome del sito");
+            final EditText editText2 = new EditText(context);
+            editText2.setSingleLine(true);
+            editText2.setInputType(17);
+            editText2.setHint("https://esempio.it");
+            LinearLayout linearLayout = new LinearLayout(context);
+            linearLayout.setOrientation(1);
+            int i = (int) (context.getResources().getDisplayMetrics().density * 20.0f);
+            linearLayout.setPadding(i, 0, i, 0);
+            linearLayout.addView(editText, new LinearLayout.LayoutParams(-1, -2));
+            linearLayout.addView(editText2, new LinearLayout.LayoutParams(-1, -2));
+            final AlertDialog alertDialogCreate = new AlertDialog.Builder(context).setTitle("Aggiungi sito").setView(linearLayout).setNegativeButton("Annulla", (DialogInterface.OnClickListener) null).setPositiveButton("Aggiungi", (DialogInterface.OnClickListener) null).create();
+            alertDialogCreate.setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.essenziale.runtime.ExtraHomeSites.1
+                @Override // android.content.DialogInterface.OnShowListener
+                public void onShow(DialogInterface dialogInterface) {
+                    alertDialogCreate.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: org.essenziale.runtime.ExtraHomeSites.1.1
+                        @Override // android.view.View.OnClickListener
+                        public void onClick(View view2) {
+                            if (ExtraHomeSites.saveNew(context, objField, editText.getText().toString(), editText2.getText().toString())) {
+                                alertDialogCreate.dismiss();
+                            }
+                        }
+                    });
+                }
+            });
+            alertDialogCreate.show();
+            editText.requestFocus();
+        } catch (Throwable th2) {
+            Log.w(TAG, "Could not open extra-site editor", th2);
+            Toast.makeText(view.getContext(), "Impossibile aggiungere il sito", 0).show();
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static boolean saveNew(Context context, Object obj, String str, String str2) {
+        String strTrim = str == null ? "" : str.trim();
+        String strNormalizeUrl = normalizeUrl(str2);
+        if (strTrim.isEmpty() || strTrim.length() > 50) {
+            Toast.makeText(context, "Il nome deve contenere da 1 a 50 caratteri", 0).show();
+            return false;
+        }
+        if (strNormalizeUrl == null) {
+            Toast.makeText(context, "Inserisci un indirizzo http o https valido", 0).show();
+            return false;
+        }
+        JSONArray jSONArray = read(context);
+        for (int i = 0; i < jSONArray.length(); i++) {
+            JSONObject jSONObjectOptJSONObject = jSONArray.optJSONObject(i);
+            if (jSONObjectOptJSONObject != null && siteKey(strNormalizeUrl, strTrim).equals(siteKey(jSONObjectOptJSONObject.optString("url", ""), jSONObjectOptJSONObject.optString("title", "")))) {
+                Toast.makeText(context, "Questo nome e indirizzo sono già salvati", 0).show();
+                return false;
+            }
+        }
+        try {
+            JSONObject jSONObject = new JSONObject();
+            jSONObject.put("title", strTrim);
+            jSONObject.put("url", strNormalizeUrl);
+            jSONArray.put(jSONObject);
+            if (!write(context, jSONArray)) {
+                Toast.makeText(context, "Impossibile salvare il sito", 0).show();
+                return false;
+            }
+            if (obj != null) {
+                refresh(obj);
+            }
+            Toast.makeText(context, "Sito aggiunto", 0).show();
+            return true;
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not save extra home site", th);
+            Toast.makeText(context, "Impossibile salvare il sito", 0).show();
+            return false;
+        }
+    }
+
+    public static void addCurrentPage(final Activity activity) {
+        try {
+            Object objCall = call(activity, "i2", new Object[0]);
+            if (objCall == null) {
+                return;
+            }
+            final String str = (String) call(call(objCall, "getUrl", new Object[0]), "k", new Object[0]);
+            Uri uri = Uri.parse(str);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) && !"http".equalsIgnoreCase(uri.getScheme())) {
+                Toast.makeText(activity, "Apri un sito web prima di aggiungerlo", 0).show();
+                return;
+            }
+            if (Boolean.TRUE.equals(call(call(objCall, "b", new Object[0]), "h", new Object[0]))) {
+                Toast.makeText(activity, "Apri il sito in una scheda normale per aggiungerlo", 0).show();
+                return;
+            }
+            String host = (String) call(objCall, "getTitle", new Object[0]);
+            if (host == null || host.trim().isEmpty()) {
+                host = uri.getHost();
+            }
+            if (host == null) {
+                host = str;
+            }
+            final EditText editText = new EditText(activity);
+            editText.setSingleLine(true);
+            if (host.length() > 50) {
+                host = host.substring(0, 50);
+            }
+            editText.setText(host);
+            editText.selectAll();
+            int i = (int) (activity.getResources().getDisplayMetrics().density * 24.0f);
+            LinearLayout linearLayout = new LinearLayout(activity);
+            linearLayout.setPadding(i, 0, i, 0);
+            linearLayout.addView(editText, new LinearLayout.LayoutParams(-1, -2));
+            final AlertDialog alertDialogCreate = new AlertDialog.Builder(activity).setTitle("Aggiungi alla schermata iniziale").setMessage("Scegli il nome da mostrare nella pagina iniziale del browser.").setView(linearLayout).setNegativeButton("Annulla", (DialogInterface.OnClickListener) null).setPositiveButton("Aggiungi", (DialogInterface.OnClickListener) null).create();
+            alertDialogCreate.setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.essenziale.runtime.ExtraHomeSites.2
+                @Override // android.content.DialogInterface.OnShowListener
+                public void onShow(DialogInterface dialogInterface) {
+                    alertDialogCreate.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: org.essenziale.runtime.ExtraHomeSites.2.1
+                        @Override // android.view.View.OnClickListener
+                        public void onClick(View view) {
+                            String strTrim = editText.getText().toString().trim();
+                            if (!strTrim.isEmpty() && strTrim.length() <= 50) {
+                                if (ExtraHomeSites.saveNew(activity, null, strTrim, str)) {
+                                    alertDialogCreate.dismiss();
+                                    return;
+                                }
+                                return;
+                            }
+                            editText.setError("Inserisci un nome da 1 a 50 caratteri");
+                        }
+                    });
+                }
+            });
+            alertDialogCreate.show();
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not add current page to home", th);
+            Toast.makeText(activity, "Impossibile aggiungere il sito", 0).show();
+        }
+    }
+
+    public static void cleanMainMenu(Object obj) {
+        try {
+            Iterator it = ((List) field(obj, "s")).iterator();
+            while (it.hasNext()) {
+                int iIntValue = ((Integer) call(field(it.next(), "b"), "e", field(Class.forName("y50"), "a"))).intValue();
+                if (iIntValue == 2130775455 || iIntValue == 2130775271 || iIntValue == 2130772874) {
+                    it.remove();
+                }
+            }
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not filter updater/theme menu entries", th);
+        }
+    }
+
+    public static void reorderDevToolsAboveAdd(Object obj) {
+        try {
+            List list = (List) field(obj, "s");
+            Object obj2 = null;
+            int i = Class.forName("org.essenziale.lite.R$id").getField("dev_tools").getInt(null);
+            int i2 = Class.forName("org.essenziale.lite.R$id").getField("all_bookmarks_menu_id").getInt(null);
+            Object obj3 = null;
+            for (Object obj4 : list) {
+                int iIntValue = ((Integer) call(field(obj4, "b"), "e", field(Class.forName("y50"), "a"))).intValue();
+                if (iIntValue == i) {
+                    obj2 = obj4;
+                }
+                if (iIntValue == i2) {
+                    obj3 = obj4;
+                }
+            }
+            if (obj2 != null && obj3 != null) {
+                call(field(obj2, "b"), "s", field(Class.forName("y50"), "b"), "Sviluppatori");
+                list.remove(obj2);
+                list.remove(obj3);
+                list.add(obj2);
+                list.add(obj3);
+            }
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not position developer and home actions", th);
+        }
+    }
+
+    public static void routeSystemDownload(DownloadManager.Request request, String str, String str2) {
+        try {
+            Context context = (Context) field(Class.forName("defpackage.n13"), "a");
+            String string = context.getSharedPreferences(context.getPackageName() + "_preferences", 0).getString(DOWNLOAD_FOLDER_PATH_KEY, null);
+            if (string != null) {
+                File canonicalFile = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getCanonicalFile();
+                File canonicalFile2 = new File(string).getCanonicalFile();
+                String path = canonicalFile.getPath();
+                String path2 = canonicalFile2.getPath();
+                if (path2.equals(path) || path2.startsWith(path + File.separator)) {
+                    String strSubstring = path2.equals(path) ? "" : path2.substring(path.length() + 1);
+                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, strSubstring.isEmpty() ? str2 : strSubstring + File.separator + str2);
+                    return;
+                }
+            }
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not use the selected download folder for a system download", th);
+        }
+        request.setDestinationInExternalPublicDir(str, str2);
+    }
+
+    public static void lockGoogle(Activity activity) {
+        try {
+            hideSearchRows(activity.getWindow().getDecorView());
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not lock search engine setting", th);
+        }
+    }
+
+    private static void hideSearchRows(View view) {
+        if (view == null || view.getVisibility() != 0) {
+            return;
+        }
+        int i = 0;
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            String lowerCase = text == null ? "" : text.toString().trim().toLowerCase(Locale.ROOT);
+            if (lowerCase.equals("motore di ricerca") || lowerCase.equals("search engine")) {
+                Object parent = view.getParent();
+                View view2 = view;
+                while ((parent instanceof View) && i < 8) {
+                    View view3 = (View) parent;
+                    String name = view3.getClass().getName();
+                    if (name.endsWith("RecyclerView") || name.endsWith("ListView")) {
+                        view2.setVisibility(8);
+                        return;
+                    } else if (!view3.isClickable()) {
+                        i++;
+                        view2 = view3;
+                        parent = view3.getParent();
+                    } else {
+                        view3.setVisibility(8);
+                        return;
+                    }
+                }
+                view.setVisibility(8);
+                return;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup viewGroup = (ViewGroup) view;
+            while (i < viewGroup.getChildCount()) {
+                hideSearchRows(viewGroup.getChildAt(i));
+                i++;
+            }
+        }
+    }
+
+    public static void disableInlineUpdates(Context context) {
+        cleanupTemporaryTestSites(context);
+        try {
+            context.getSharedPreferences(context.getPackageName() + "_preferences", 0).edit().putBoolean("allowInlineUpdate", false).commit();
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not disable inline updater", th);
+        }
+    }
+
+    private static void cleanupTemporaryTestSites(Context context) {
+        try {
+            SharedPreferences sharedPreferences = context.getSharedPreferences(context.getPackageName() + "_preferences", 0);
+            if (sharedPreferences.getBoolean(TEST_CLEANUP_KEY, false)) {
+                return;
+            }
+            JSONArray jSONArray = read(context);
+            JSONArray jSONArray2 = new JSONArray();
+            boolean z = false;
+            for (int i = 0; i < jSONArray.length(); i++) {
+                JSONObject jSONObjectOptJSONObject = jSONArray.optJSONObject(i);
+                if (jSONObjectOptJSONObject != null) {
+                    String strTrim = jSONObjectOptJSONObject.optString("title", "").trim();
+                    if ("SiteTest".equals(strTrim) || "SiteTestTwo".equals(strTrim) || "CodexDiag".equals(strTrim)) {
+                        z = true;
+                    } else {
+                        jSONArray2.put(jSONObjectOptJSONObject);
+                    }
+                }
+            }
+            if (!z || write(context, jSONArray2)) {
+                sharedPreferences.edit().putBoolean(TEST_CLEANUP_KEY, true).commit();
+            }
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not clean diagnostic home sites", th);
+        }
+    }
+
+    public static Object interceptHomeMenu(Object obj, String str, Object[] objArr) {
+        try {
+            if ("a".equals(str) && objArr != null && objArr.length == 2 && (objArr[0] instanceof View) && handleLongClick(objArr[1], (View) objArr[0])) {
+                return null;
+            }
+            Method declaredMethod = Class.forName("org.essenziale.runtime.NativeUi").getDeclaredMethod("call", Object.class, String.class, Object[].class);
+            declaredMethod.setAccessible(true);
+            return declaredMethod.invoke(null, obj, str, objArr);
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not open home-site menu", th);
+            return null;
+        }
+    }
+
+    public static boolean handleLongClick(final Object obj, View view) {
+        try {
+            Object objField = field(field(obj, "v"), "a");
+            final String strSiteUrl = siteUrl(objField);
+            final Context context = view.getContext();
+            final String strValueOf = String.valueOf(field(objField, "a"));
+            final int iFindSavedIndex = findSavedIndex(context, strSiteUrl, strValueOf);
+            try {
+                final Object objField2 = field(field(obj, "u"), "a");
+                final boolean z = iFindSavedIndex >= 0;
+                new AlertDialog.Builder(context).setTitle(strValueOf).setItems(new String[]{z ? "Modifica nome e indirizzo" : "Modifica nome", "Rimuovi dalla schermata iniziale"}, new DialogInterface.OnClickListener() { // from class: org.essenziale.runtime.ExtraHomeSites.3
+                    @Override // android.content.DialogInterface.OnClickListener
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        boolean z2 = z;
+                        if (i == 0) {
+                            if (z2) {
+                                ExtraHomeSites.editDialog(context, objField2, iFindSavedIndex, strValueOf, strSiteUrl);
+                                return;
+                            } else {
+                                ExtraHomeSites.callNativeListener(obj, "k");
+                                return;
+                            }
+                        }
+                        if (z2) {
+                            ExtraHomeSites.confirmRemove(context, objField2, iFindSavedIndex, strValueOf);
+                        } else {
+                            ExtraHomeSites.callNativeListener(obj, "j");
+                        }
+                    }
+                }).setNegativeButton("Chiudi", (DialogInterface.OnClickListener) null).show();
+                return true;
+            } catch (Throwable th) {
+                return false;
+            }
+        } catch (Throwable th2) {
+            Log.w(TAG, "Could not open extra-site menu", th2);
+            return false;
+        }
+    }
+
+    private static int findSavedIndex(Context context, String str, String str2) {
+        JSONArray jSONArray = read(context);
+        for (int i = 0; i < jSONArray.length(); i++) {
+            JSONObject jSONObjectOptJSONObject = jSONArray.optJSONObject(i);
+            if (jSONObjectOptJSONObject != null && siteKey(str, str2).equals(siteKey(jSONObjectOptJSONObject.optString("url", ""), jSONObjectOptJSONObject.optString("title", "")))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void callNativeListener(Object obj, String str) {
+        try {
+            call(obj, str, new Object[0]);
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not run home-site action " + str, th);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void editDialog(final Context context, final Object obj, final int i, String str, String str2) {
+        final EditText editText = new EditText(context);
+        editText.setSingleLine(true);
+        editText.setText(str);
+        editText.setHint("Nome del sito");
+        final EditText editText2 = new EditText(context);
+        editText2.setSingleLine(true);
+        editText2.setInputType(17);
+        editText2.setText(str2);
+        editText2.setHint("https://esempio.it");
+        LinearLayout linearLayout = new LinearLayout(context);
+        linearLayout.setOrientation(1);
+        int i2 = (int) (context.getResources().getDisplayMetrics().density * 20.0f);
+        linearLayout.setPadding(i2, 0, i2, 0);
+        linearLayout.addView(editText, new LinearLayout.LayoutParams(-1, -2));
+        linearLayout.addView(editText2, new LinearLayout.LayoutParams(-1, -2));
+        final AlertDialog alertDialogCreate = new AlertDialog.Builder(context).setTitle("Modifica sito").setView(linearLayout).setNegativeButton("Annulla", (DialogInterface.OnClickListener) null).setPositiveButton("Salva", (DialogInterface.OnClickListener) null).create();
+        alertDialogCreate.setOnShowListener(new DialogInterface.OnShowListener() { // from class: org.essenziale.runtime.ExtraHomeSites.4
+            @Override // android.content.DialogInterface.OnShowListener
+            public void onShow(DialogInterface dialogInterface) {
+                alertDialogCreate.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: org.essenziale.runtime.ExtraHomeSites.4.1
+                    @Override // android.view.View.OnClickListener
+                    public void onClick(View view) {
+                        String strTrim = editText.getText().toString().trim();
+                        String strNormalizeUrl = ExtraHomeSites.normalizeUrl(editText2.getText().toString());
+                        if (strTrim.isEmpty() || strTrim.length() > 50) {
+                            editText.setError("Da 1 a 50 caratteri");
+                            return;
+                        }
+                        AnonymousClass4 anonymousClass4 = AnonymousClass4.this;
+                        if (strNormalizeUrl != null) {
+                            if (ExtraHomeSites.saveEdited(context, obj, i, strTrim, strNormalizeUrl)) {
+                                alertDialogCreate.dismiss();
+                                return;
+                            }
+                            return;
+                        }
+                        editText2.setError("Inserisci un indirizzo http o https valido");
+                    }
+                });
+            }
+        });
+        alertDialogCreate.show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static boolean saveEdited(Context context, Object obj, int i, String str, String str2) {
+        JSONObject jSONObjectOptJSONObject;
+        String strNormalizeUrl = normalizeUrl(str2);
+        JSONArray jSONArray = read(context);
+        if (i < 0 || i >= jSONArray.length() || strNormalizeUrl == null) {
+            return false;
+        }
+        String strSiteKey = siteKey(strNormalizeUrl, str);
+        JSONObject jSONObjectOptJSONObject2 = jSONArray.optJSONObject(i);
+        String strOptString = jSONObjectOptJSONObject2 == null ? str : jSONObjectOptJSONObject2.optString("title", str);
+        String strOptString2 = jSONObjectOptJSONObject2 == null ? strNormalizeUrl : jSONObjectOptJSONObject2.optString("url", strNormalizeUrl);
+        for (int i2 = 0; i2 < jSONArray.length(); i2++) {
+            if (i2 != i && (jSONObjectOptJSONObject = jSONArray.optJSONObject(i2)) != null && strSiteKey.equals(siteKey(jSONObjectOptJSONObject.optString("url", ""), jSONObjectOptJSONObject.optString("title", "")))) {
+                Toast.makeText(context, "Questo nome e indirizzo sono già salvati", 0).show();
+                return false;
+            }
+        }
+        try {
+            JSONObject jSONObject = new JSONObject();
+            jSONObject.put("title", str);
+            jSONObject.put("url", strNormalizeUrl);
+            jSONArray.put(i, jSONObject);
+            if (!write(context, jSONArray)) {
+                Toast.makeText(context, "Impossibile salvare le modifiche", 0).show();
+                return false;
+            }
+            if (obj != null) {
+                refresh(obj, strOptString, strOptString2);
+            }
+            Toast.makeText(context, "Sito aggiornato", 0).show();
+            return true;
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not update extra site", th);
+            Toast.makeText(context, "Impossibile salvare le modifiche", 0).show();
+            return false;
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void confirmRemove(final Context context, final Object obj, final int i, final String str) {
+        new AlertDialog.Builder(context).setTitle("Rimuovere " + str + " dalla schermata iniziale?").setNegativeButton("Annulla", (DialogInterface.OnClickListener) null).setPositiveButton("Rimuovi", new DialogInterface.OnClickListener() { // from class: org.essenziale.runtime.ExtraHomeSites.5
+            @Override // android.content.DialogInterface.OnClickListener
+            public void onClick(DialogInterface dialogInterface, int i2) {
+                JSONArray jSONArray = ExtraHomeSites.read(context);
+                JSONArray jSONArray2 = new JSONArray();
+                JSONObject jSONObjectOptJSONObject = jSONArray.optJSONObject(i);
+                String strOptString = str;
+                if (jSONObjectOptJSONObject != null) {
+                    strOptString = jSONObjectOptJSONObject.optString("title", strOptString);
+                }
+                String strOptString2 = jSONObjectOptJSONObject != null ? jSONObjectOptJSONObject.optString("url", null) : null;
+                for (int i3 = 0; i3 < jSONArray.length(); i3++) {
+                    JSONObject jSONObjectOptJSONObject2 = jSONArray.optJSONObject(i3);
+                    if (jSONObjectOptJSONObject2 != null && i3 != i) {
+                        jSONArray2.put(jSONObjectOptJSONObject2);
+                    }
+                }
+                if (ExtraHomeSites.write(context, jSONArray2)) {
+                    ExtraHomeSites.refresh(obj, strOptString, strOptString2);
+                    Toast.makeText(context, "Sito rimosso", 0).show();
+                }
+            }
+        }).show();
+    }
+
+    private static void refresh(Object obj) {
+        refresh(obj, null, null);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void refresh(Object obj, String str, String str2) {
+        ArrayList arrayList;
+        try {
+            Object objField = field(obj, "k");
+            Object objField2 = field(objField, "a");
+            if (objField2 instanceof List) {
+                arrayList = new ArrayList((List) objField2);
+            } else {
+                List list = (List) ((SparseArray) field(obj, "j")).get(1);
+                arrayList = new ArrayList();
+                if (list != null) {
+                    Iterator it = list.iterator();
+                    while (it.hasNext()) {
+                        try {
+                            Object objField3 = field(it.next(), "a");
+                            if (objField3 != null) {
+                                arrayList.add(objField3);
+                            }
+                        } catch (Throwable th) {
+                        }
+                    }
+                }
+            }
+            String strSiteKey = siteKey(str2, str);
+            if (strSiteKey != null) {
+                Iterator it2 = arrayList.iterator();
+                while (it2.hasNext()) {
+                    Object next = it2.next();
+                    try {
+                        if (strSiteKey.equals(siteKey(siteUrl(next), String.valueOf(field(next, "a"))))) {
+                            it2.remove();
+                        }
+                    } catch (Throwable th2) {
+                    }
+                }
+            }
+            Field declaredField = null;
+            for (Class<?> superclass = objField.getClass(); superclass != null && declaredField == null; superclass = superclass.getSuperclass()) {
+                try {
+                    declaredField = superclass.getDeclaredField("a");
+                } catch (NoSuchFieldException e) {
+                }
+            }
+            if (declaredField == null) {
+                throw new NoSuchFieldException("a");
+            }
+            declaredField.setAccessible(true);
+            declaredField.set(objField, arrayList);
+            call(obj, "c", new Object[0]);
+        } catch (Throwable th3) {
+            Log.w(TAG, "Could not refresh home tiles; saved sites will reload with the next home page", th3);
+        }
+    }
+}

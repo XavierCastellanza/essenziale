@@ -1,0 +1,55 @@
+package org.essenziale.runtime;
+
+import android.os.Process;
+import android.util.Base64;
+import android.util.Log;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+
+/** Installs the bundled ad and tracker blocker before Chromium starts. */
+public final class RobewareAdblock {
+    private static final String TAG = "RobewareBurnwalls";
+    private static final String PACKAGE_NAME = "org.essenziale.lite";
+    private static final String[][] FILES = new String[][] {
+@@FILES@@
+    };
+
+    private RobewareAdblock() {}
+
+    public static String[] prepare(String[] args) {
+        try {
+            int userId = Process.myUid() / 100000;
+            File appData = new File("/data/user/" + userId + "/" + PACKAGE_NAME);
+            if (!appData.isDirectory()) appData = new File("/data/data/" + PACKAGE_NAME);
+            File extensionDir = new File(new File(appData, "app_robeware"), "Burnwalls");
+            if (!extensionDir.isDirectory() && !extensionDir.mkdirs()) {
+                throw new IllegalStateException("Cannot create bundled extension directory");
+            }
+            for (String[] entry : FILES) {
+                File target = new File(extensionDir, entry[0]);
+                try (FileOutputStream stream = new FileOutputStream(target, false)) {
+                    stream.write(Base64.decode(entry[1], Base64.DEFAULT));
+                    stream.flush();
+                }
+            }
+
+            ArrayList<String> result = new ArrayList<>();
+            if (args == null || args.length == 0) result.add("Essenziale");
+            else for (String arg : args) result.add(arg);
+            boolean enabledPresent = false;
+            boolean extensionPresent = false;
+            for (String arg : result) {
+                if (arg == null) continue;
+                if (arg.equals("--enable-extensions")) enabledPresent = true;
+                if (arg.startsWith("--load-extension=")) extensionPresent = true;
+            }
+            if (!enabledPresent) result.add("--enable-extensions");
+            if (!extensionPresent) result.add("--load-extension=" + extensionDir.getAbsolutePath());
+            return result.toArray(new String[result.size()]);
+        } catch (Throwable error) {
+            Log.e(TAG, "Unable to prepare the integrated ad blocker", error);
+            return args;
+        }
+    }
+}

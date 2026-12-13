@@ -1,0 +1,9 @@
+package org.essenziale.lite;
+
+/** Compile-only symbols already defined by the browser APK. */
+public final class R {
+    public static final class id {
+        public static final int ntp_customization_id = 2130774138;
+        public static final int extensions_menu_menu_id = 2130773196;
+    }
+}

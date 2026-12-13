@@ -1,0 +1,490 @@
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import org.jf.dexlib2.DexFileFactory;
+import org.jf.dexlib2.Opcodes;
+import org.jf.dexlib2.builder.Label;
+import org.jf.dexlib2.builder.MutableMethodImplementation;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction10x;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction11x;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction21t;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction21c;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction22t;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction31i;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction12x;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction22c;
+import org.jf.dexlib2.builder.instruction.BuilderInstruction35c;
+import org.jf.dexlib2.iface.ClassDef;
+import org.jf.dexlib2.iface.DexFile;
+import org.jf.dexlib2.iface.Method;
+import org.jf.dexlib2.iface.MethodImplementation;
+import org.jf.dexlib2.iface.instruction.Instruction;
+import org.jf.dexlib2.iface.instruction.ReferenceInstruction;
+import org.jf.dexlib2.iface.instruction.FiveRegisterInstruction;
+import org.jf.dexlib2.iface.reference.FieldReference;
+import org.jf.dexlib2.iface.reference.MethodReference;
+import org.jf.dexlib2.iface.reference.TypeReference;
+import org.jf.dexlib2.immutable.ImmutableClassDef;
+import org.jf.dexlib2.immutable.ImmutableMethod;
+import org.jf.dexlib2.immutable.reference.ImmutableFieldReference;
+import org.jf.dexlib2.immutable.reference.ImmutableMethodReference;
+import org.jf.dexlib2.immutable.reference.ImmutableTypeReference;
+import org.jf.dexlib2.writer.pool.DexPool;
+import org.jf.dexlib2.writer.io.FileDataStore;
+import org.jf.dexlib2.Opcode;
+
+public final class PatchV27 {
+    private static final String HELPER = "Lorg/essenziale/runtime/ExtraHomeSites;";
+    private static final String RUNTIME_FIXES = "Lorg/essenziale/runtime/RuntimeFixes;";
+    private static final String SOCIAL_LINKS = "Lorg/essenziale/runtime/SocialLinkRouter;";
+    private static int patched;
+
+    public static void main(String[] args) throws Exception {
+        if (args.length != 3) throw new IllegalArgumentException("usage: PatchV27 <classes.dex> <out.dex> <main|three|four|five|six|seven|eight>");
+        DexFile dex = DexFileFactory.loadDexFile(new File(args[0]), Opcodes.forApi(35));
+        String mode = args[2];
+        DexPool pool = new DexPool(dex.getOpcodes());
+        for (ClassDef clazz : dex.getClasses()) {
+            if (mode.equals("five") && clazz.getType().startsWith("Lorg/essenziale/runtime/SettingsExtras")) {
+                patched++;
+                continue;
+            }
+            ArrayList<Method> methods = new ArrayList<>();
+            for (Method method : clazz.getMethods()) {
+                MethodImplementation old = method.getImplementation();
+                MutableMethodImplementation code = null;
+                if (mode.equals("three") && clazz.getType().equals("Lorg/essenziale/runtime/EssenzialeApplication;")
+                        && method.getName().equals("onCreate") && method.getReturnType().equals("V")
+                        && method.getParameters().isEmpty()) {
+                    patched++;
+                    continue;
+                }
+                if (old != null && mode.equals("three") && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("filterTiles")) {
+                    code = appendExtraSites(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/EssenzialeApplication;")
+                        && method.getName().equals("attachBaseContext")) {
+                    code = installSettingsExtras(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("handleMenu")) {
+                    code = replaceHomeMenu(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("cleanMainMenu")) {
+                    code = cleanMenu(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/SettingsExtras;")
+                        && method.getName().equals("inject")) {
+                    code = lockGoogle(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("prepareRelaunch")) {
+                    code = suppressRelaunchNotice(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("tabUndoDuration")) {
+                    code = preserveNormalUndoDuration(old);
+                } else if (old != null && mode.equals("three")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/ExternalApps;")
+                        && method.getName().equals("open") && method.getParameters().size() == 2) {
+                    code = routeSocialLinks(old);
+                } else if (old != null && mode.equals("four") && clazz.getType().equals("Lq6f;")
+                        && method.getName().equals("c") && method.getReturnType().equals("V")) {
+                    code = alwaysShowPlus(old);
+                } else if (old != null && mode.equals("five")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/HomeDrag$Gesture;")
+                        && method.getName().equals("finish")) {
+                    code = interceptNativeHomeMenu(old);
+                } else if (old != null && mode.equals("six")
+                        && clazz.getType().equals("Lorg/essenziale/runtime/NativeUi;")
+                        && method.getName().equals("cleanMainMenu")) {
+                    code = reorderBottomMenuActions(old);
+                } else if (old != null && mode.equals("seven")
+                        && clazz.getType().equals("Lorg/chromium/chrome/browser/settings/SettingsActivity;")
+                        && method.getName().equals("onActivityResult")
+                        && method.getReturnType().equals("V") && method.getParameterTypes().size() == 3) {
+                    code = hookDownloadFolderResult(old);
+                } else if (old != null && mode.equals("seven") && clazz.getType().equals("Lf54;")
+                        && method.getName().equals("b") && method.getReturnType().equals("Ljava/lang/Object;")
+                        && method.getParameters().isEmpty()) {
+                    code = routeSystemDownload(old);
+                } else if (old != null && mode.equals("eight")
+                        && clazz.getType().equals("Lorg/chromium/base/CommandLine;")
+                        && method.getName().equals("d") && method.getReturnType().equals("V")
+                        && method.getParameterTypes().size() == 1
+                        && "[Ljava/lang/String;".equals(method.getParameterTypes().get(0))) {
+                    code = prepareRobewareExtension(old);
+                } else if (old != null && mode.equals("main") && clazz.getType().equals("Lc7f;")
+                        && method.getName().equals("a") && method.getParameterTypes().toString().contains("MostVisitedTilesGridLayout")) {
+                    code = attachPlusTile(old);
+                } else if (old != null && mode.equals("main") && clazz.getType().equals("Lz6f;")
+                        && method.getName().equals("onClick")) {
+                    code = replacePlusClick(old);
+                } else if (old != null && mode.equals("main") && clazz.getType().equals("Ls6f;")
+                        && method.getName().equals("onLongClick")) {
+                    code = manageExtraSiteLongClick(old);
+                }
+                if (code != null) {
+                    method = new ImmutableMethod(method.getDefiningClass(), method.getName(), method.getParameters(),
+                            method.getReturnType(), method.getAccessFlags(), method.getAnnotations(),
+                            method.getHiddenApiRestrictions(), code);
+                }
+                methods.add(method);
+            }
+            pool.internClass(new ImmutableClassDef(clazz.getType(), clazz.getAccessFlags(), clazz.getSuperclass(),
+                    clazz.getInterfaces(), clazz.getSourceFile(), clazz.getAnnotations(), clazz.getFields(), methods));
+        }
+        int expected = mode.equals("main") ? 3 : (mode.equals("three") ? 9 :
+                (mode.equals("five") ? 6 : (mode.equals("seven") ? 2 : 1)));
+        if (patched != expected) throw new AssertionError("Expected " + expected + " patches in " + mode + ", got " + patched);
+        FileDataStore out = new FileDataStore(new File(args[1]));
+        try { pool.writeTo(out); } finally { out.close(); }
+        System.out.println("PASS " + mode + " patches=" + patched);
+    }
+
+    private static MutableMethodImplementation prepareRobewareExtension(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        int argsRegister = old.getRegisterCount() - 1;
+        code.addInstruction(0, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                argsRegister, 0, 0, 0, 0,
+                method("Lorg/essenziale/runtime/RobewareAdblock;", "prepare",
+                        Collections.singletonList("[Ljava/lang/String;"), "[Ljava/lang/String;")));
+        code.addInstruction(1, new BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, argsRegister));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation installSettingsExtras(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int appRegister = old.getRegisterCount() - 2;
+        for (int i = 0; i < ins.size(); i++) {
+            if (ins.get(i).getOpcode() == Opcode.INVOKE_SUPER
+                    && isMethod(ins.get(i), "Lorg/chromium/chrome/browser/base/SplitChromeApplication;", "attachBaseContext")) {
+                code.addInstruction(i + 1, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                        appRegister, 0, 0, 0, 0,
+                        method("Lorg/essenziale/runtime/SettingsExtras;", "install",
+                                Collections.singletonList("Landroid/app/Application;"), "V")));
+                int contextRegister = old.getRegisterCount() - 1;
+                code.addInstruction(i + 2, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                        contextRegister, 0, 0, 0, 0,
+                        method(HELPER, "disableInlineUpdates",
+                                Collections.singletonList("Landroid/content/Context;"), "V")));
+                patched++;
+                return code;
+            }
+        }
+        throw new AssertionError("SplitChromeApplication.attachBaseContext call not found");
+    }
+
+    private static MutableMethodImplementation appendExtraSites(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        for (int i = 0; i < ins.size(); i++) {
+            if (isMethod(ins.get(i), "Lorg/essenziale/runtime/PinReplace;", "record")) {
+                if (!(ins.get(i) instanceof FiveRegisterInstruction)) throw new AssertionError("Unexpected record invoke");
+                int listRegister = ((FiveRegisterInstruction) ins.get(i)).getRegisterC();
+                int q6fRegister = old.getRegisterCount() - 1;
+                code.addInstruction(i + 1, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2,
+                        q6fRegister, listRegister, 0, 0, 0,
+                        method(HELPER, "append", Arrays.asList("Ljava/lang/Object;", "Ljava/util/List;"), "V")));
+                patched++;
+                return code;
+            }
+        }
+        throw new AssertionError("PinReplace.record call not found");
+    }
+
+    private static MutableMethodImplementation cleanMenu(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        int valueRegister = old.getRegisterCount() - 1;
+        code.addInstruction(0, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                valueRegister, 0, 0, 0, 0,
+                method(HELPER, "cleanMainMenu", Collections.singletonList("Ljava/lang/Object;"), "V")));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation lockGoogle(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        int activityRegister = old.getRegisterCount() - 1;
+        code.addInstruction(0, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                activityRegister, 0, 0, 0, 0,
+                method(HELPER, "lockGoogle", Collections.singletonList("Landroid/app/Activity;"), "V")));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation suppressRelaunchNotice(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old.getRegisterCount());
+        code.addInstruction(new BuilderInstruction10x(Opcode.RETURN_VOID));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation preserveNormalUndoDuration(MethodImplementation old) {
+        int registers = old.getRegisterCount();
+        int objectRegister = registers - 1;
+        MutableMethodImplementation code = new MutableMethodImplementation(registers);
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                objectRegister, 0, 0, 0, 0,
+                method(RUNTIME_FIXES, "tabUndoDuration", Collections.singletonList("Ljava/lang/Object;"), "I")));
+        code.addInstruction(new BuilderInstruction11x(Opcode.MOVE_RESULT, 0));
+        code.addInstruction(new BuilderInstruction11x(Opcode.RETURN, 0));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation routeSocialLinks(MethodImplementation old) {
+        int registers = old.getRegisterCount();
+        int first = registers - 2;
+        int second = registers - 1;
+        MutableMethodImplementation code = new MutableMethodImplementation(registers);
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2,
+                first, second, 0, 0, 0,
+                method(SOCIAL_LINKS, "open", Arrays.asList("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;")));
+        code.addInstruction(new BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0));
+        code.addInstruction(new BuilderInstruction11x(Opcode.RETURN_OBJECT, 0));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation completeAndroidPermission(MethodImplementation old) {
+        int registers = old.getRegisterCount();
+        int controllerRegister = registers - 1;
+        MutableMethodImplementation code = new MutableMethodImplementation(registers);
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                controllerRegister, 0, 0, 0, 0,
+                method(RUNTIME_FIXES, "onAndroidPermissionComplete", Collections.singletonList("Ljava/lang/Object;"), "V")));
+        code.addInstruction(new BuilderInstruction10x(Opcode.RETURN_VOID));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation replaceHomeMenu(MethodImplementation old) {
+        int p0 = 2;
+        int p1 = 3;
+        MutableMethodImplementation code = new MutableMethodImplementation(4);
+        code.addInstruction(new BuilderInstruction31i(Opcode.CONST, 0, 0x7f0103ce));
+        code.addInstruction(new BuilderInstruction10x(Opcode.NOP));
+        code.addInstruction(new BuilderInstruction31i(Opcode.CONST, 0, 2130772175));
+        code.addInstruction(new BuilderInstruction10x(Opcode.NOP));
+        code.addInstruction(new BuilderInstruction22c(Opcode.INSTANCE_OF, 0, p0,
+                new ImmutableTypeReference("Landroid/app/Activity;")));
+        code.addInstruction(new BuilderInstruction10x(Opcode.NOP));
+        code.addInstruction(new BuilderInstruction12x(Opcode.MOVE_OBJECT, 0, p0));
+        code.addInstruction(new BuilderInstruction21c(Opcode.CHECK_CAST, 0,
+                new ImmutableTypeReference("Landroid/app/Activity;")));
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0,
+                method(HELPER, "addCurrentPage", Collections.singletonList("Landroid/app/Activity;"), "V")));
+        code.addInstruction(new BuilderInstruction31i(Opcode.CONST, 0, 1));
+        code.addInstruction(new BuilderInstruction11x(Opcode.RETURN, 0));
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, p0, 0, 0, 0, 0,
+                method("Lorg/essenziale/runtime/DevToolsSession;", "remember",
+                        Collections.singletonList("Ljava/lang/Object;"), "Z")));
+        code.addInstruction(new BuilderInstruction11x(Opcode.MOVE_RESULT, 0));
+        code.addInstruction(new BuilderInstruction11x(Opcode.RETURN, 0));
+        code.addInstruction(new BuilderInstruction31i(Opcode.CONST, 0, 0));
+        code.addInstruction(new BuilderInstruction11x(Opcode.RETURN, 0));
+        Label devtools = code.newLabelForIndex(11);
+        Label home = code.newLabelForIndex(14);
+        Label handled = code.newLabelForIndex(9);
+        code.replaceInstruction(1, new BuilderInstruction22t(Opcode.IF_EQ, p1, 0, devtools));
+        code.replaceInstruction(3, new BuilderInstruction22t(Opcode.IF_NE, p1, 0, home));
+        code.replaceInstruction(5, new BuilderInstruction21t(Opcode.IF_EQZ, 0, handled));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation alwaysShowPlus(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int calls = 0;
+        for (int i = 0; i < ins.size(); i++) {
+            if (isMethod(ins.get(i), "Ld7f;", "a")) {
+                calls++;
+                if (calls == 2) {
+                    if (i + 2 >= ins.size() || ins.get(i + 2).getOpcode() != Opcode.IF_EQZ)
+                        throw new AssertionError("Plus condition shape changed");
+                    code.replaceInstruction(i + 2, new BuilderInstruction10x(Opcode.NOP));
+                    patched++;
+                    return code;
+                }
+            }
+        }
+        throw new AssertionError("Second d7f.a call not found");
+    }
+
+    private static MutableMethodImplementation interceptNativeHomeMenu(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int matches = 0;
+        for (int i = 0; i < ins.size(); i++) {
+            Instruction instruction = ins.get(i);
+            if (!isMethod(instruction, "Lorg/essenziale/runtime/NativeUi;", "call")) continue;
+            if (!(instruction instanceof FiveRegisterInstruction))
+                throw new AssertionError("Home menu call is not a 35c invocation");
+            FiveRegisterInstruction regs = (FiveRegisterInstruction) instruction;
+            if (regs.getRegisterCount() != 3)
+                throw new AssertionError("Unexpected NativeUi.call argument count: " + regs.getRegisterCount());
+            code.replaceInstruction(i, new BuilderInstruction35c(instruction.getOpcode(), 3,
+                    regs.getRegisterC(), regs.getRegisterD(), regs.getRegisterE(),
+                    regs.getRegisterF(), regs.getRegisterG(), method(
+                    "Lorg/essenziale/runtime/ExtraHomeSites;", "interceptHomeMenu",
+                    Arrays.asList("Ljava/lang/Object;", "Ljava/lang/String;", "[Ljava/lang/Object;"),
+                    "Ljava/lang/Object;")));
+            matches++;
+        }
+        if (matches != 1) throw new AssertionError("Expected one native home menu call, got " + matches);
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation reorderBottomMenuActions(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        int target = old.getRegisterCount() - 1;
+        ArrayList<Instruction> ins = instructions(old);
+        int count = 0;
+        for (int i = 0; i < ins.size(); i++) {
+            if (ins.get(i).getOpcode() == Opcode.RETURN_VOID) {
+                code.addInstruction(i, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 1,
+                        target, 0, 0, 0, 0,
+                        method("Lorg/essenziale/runtime/ExtraHomeSites;", "reorderDevToolsAboveAdd",
+                                Collections.singletonList("Ljava/lang/Object;"), "V")));
+                count++;
+            }
+        }
+        if (count == 0) throw new AssertionError("No cleanMainMenu return found");
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation hookDownloadFolderResult(MethodImplementation old) {
+        if (old.getRegisterCount() < 4) throw new AssertionError("Unexpected SettingsActivity.onActivityResult registers");
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        int base = old.getRegisterCount() - 4;
+        code.addInstruction(0, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 4,
+                base, base + 1, base + 2, base + 3, 0,
+                method("Lorg/essenziale/runtime/SettingsExtras;", "onActivityResult",
+                        Arrays.asList("Landroid/app/Activity;", "I", "I", "Landroid/content/Intent;"), "V")));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation routeSystemDownload(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int matches = 0;
+        for (int i = 0; i < ins.size(); i++) {
+            Instruction instruction = ins.get(i);
+            if (!isMethod(instruction, "Landroid/app/DownloadManager$Request;", "setDestinationInExternalPublicDir")) continue;
+            if (!(instruction instanceof FiveRegisterInstruction))
+                throw new AssertionError("DownloadManager destination call is not a 35c invocation");
+            FiveRegisterInstruction regs = (FiveRegisterInstruction) instruction;
+            if (regs.getRegisterCount() != 3)
+                throw new AssertionError("Unexpected DownloadManager destination argument count");
+            code.replaceInstruction(i, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 3,
+                    regs.getRegisterC(), regs.getRegisterD(), regs.getRegisterE(),
+                    regs.getRegisterF(), regs.getRegisterG(), method(
+                    "Lorg/essenziale/runtime/ExtraHomeSites;", "routeSystemDownload",
+                    Arrays.asList("Landroid/app/DownloadManager$Request;", "Ljava/lang/String;", "Ljava/lang/String;"), "V")));
+            matches++;
+        }
+        if (matches != 1) throw new AssertionError("Expected one system download destination call, got " + matches);
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation attachPlusTile(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int p0 = old.getRegisterCount() - 3;
+        int p1 = old.getRegisterCount() - 2;
+        for (int i = 0; i < ins.size(); i++) {
+            Instruction instruction = ins.get(i);
+            if (instruction.getOpcode() == Opcode.CHECK_CAST && instruction instanceof ReferenceInstruction
+                    && ((ReferenceInstruction) instruction).getReference() instanceof TypeReference
+                    && ((TypeReference) ((ReferenceInstruction) instruction).getReference()).getType()
+                    .equals("Lorg/chromium/chrome/browser/suggestions/tile/SuggestionsTileView;")) {
+                code.addInstruction(i + 1, new BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, p1, p0, 0, 0, 0,
+                        method("Landroid/view/ViewGroup;", "addView", Collections.singletonList("Landroid/view/View;"), "V")));
+                patched++;
+                return code;
+            }
+        }
+        throw new AssertionError("Add-tile inflation cast not found");
+    }
+
+    private static MutableMethodImplementation replacePlusClick(MethodImplementation old) {
+        int registers = old.getRegisterCount();
+        int p0 = registers - 2;
+        int p1 = registers - 1;
+        MutableMethodImplementation code = new MutableMethodImplementation(registers);
+        code.addInstruction(new BuilderInstruction22c(Opcode.IGET_OBJECT, 0, p0,
+                new ImmutableFieldReference("Lz6f;", "r", "Lk6f;")));
+        code.addInstruction(new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, 0, p1, 0, 0, 0,
+                method(HELPER, "addDialog", Arrays.asList("Ljava/lang/Object;", "Landroid/view/View;"), "V")));
+        code.addInstruction(new BuilderInstruction10x(Opcode.RETURN_VOID));
+        patched++;
+        return code;
+    }
+
+    private static MutableMethodImplementation manageExtraSiteLongClick(MethodImplementation old) {
+        MutableMethodImplementation code = new MutableMethodImplementation(old);
+        ArrayList<Instruction> ins = instructions(old);
+        int p0 = old.getRegisterCount() - 2;
+        int p1 = old.getRegisterCount() - 1;
+        int homeBranch = -1;
+        int homeBranchRegister = -1;
+        for (int i = 0; i + 2 < ins.size(); i++) {
+            if (isMethod(ins.get(i), "Lorg/essenziale/runtime/HomeDrag;", "consumeLongClick")) {
+                if (ins.get(i + 2).getOpcode() != Opcode.IF_EQZ) throw new AssertionError("HomeDrag branch shape changed");
+                homeBranch = i + 2;
+                homeBranchRegister = ((org.jf.dexlib2.iface.instruction.OneRegisterInstruction) ins.get(homeBranch)).getRegisterA();
+                break;
+            }
+        }
+        if (homeBranch < 0) throw new AssertionError("HomeDrag branch not found");
+        for (int i = 0; i < ins.size(); i++) {
+            Instruction instruction = ins.get(i);
+            if (instruction.getOpcode() == Opcode.IGET_OBJECT && instruction instanceof ReferenceInstruction
+                    && ((ReferenceInstruction) instruction).getReference() instanceof FieldReference) {
+                FieldReference ref = (FieldReference) ((ReferenceInstruction) instruction).getReference();
+                if (ref.getDefiningClass().equals("Ls6f;") && ref.getName().equals("r")) {
+                    Label nativeMenu = code.newLabelForIndex(i);
+                    code.addInstruction(i, new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, p0, p1, 0, 0, 0,
+                            method(HELPER, "handleLongClick", Arrays.asList("Ljava/lang/Object;", "Landroid/view/View;"), "Z")));
+                    code.addInstruction(i + 1, new BuilderInstruction11x(Opcode.MOVE_RESULT, 0));
+                    code.addInstruction(i + 2, new BuilderInstruction21t(Opcode.IF_EQZ, 0, nativeMenu));
+                    code.addInstruction(i + 3, new BuilderInstruction11x(Opcode.RETURN, 0));
+                    Label helperStart = code.newLabelForIndex(i);
+                    code.replaceInstruction(homeBranch, new BuilderInstruction21t(Opcode.IF_EQZ, homeBranchRegister, helperStart));
+                    patched++;
+                    return code;
+                }
+            }
+        }
+        throw new AssertionError("Native long-press menu point not found");
+    }
+
+    private static boolean isMethod(Instruction instruction, String owner, String name) {
+        if (!(instruction instanceof ReferenceInstruction)
+                || !(((ReferenceInstruction) instruction).getReference() instanceof MethodReference)) return false;
+        MethodReference ref = (MethodReference) ((ReferenceInstruction) instruction).getReference();
+        return ref.getDefiningClass().equals(owner) && ref.getName().equals(name);
+    }
+
+    private static ArrayList<Instruction> instructions(MethodImplementation implementation) {
+        ArrayList<Instruction> result = new ArrayList<>();
+        for (Instruction instruction : implementation.getInstructions()) result.add(instruction);
+        return result;
+    }
+
+    private static ImmutableMethodReference method(String owner, String name, List<String> params, String result) {
+        return new ImmutableMethodReference(owner, name, params, result);
+    }
+}

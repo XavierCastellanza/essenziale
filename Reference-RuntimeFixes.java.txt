@@ -1,0 +1,115 @@
+package org.essenziale.runtime;
+
+import android.content.Context;
+import android.util.Log;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+/* JADX INFO: loaded from: /workspace/work/apk-importexport/classes5.dex */
+public final class RuntimeFixes {
+    private static final String TAG = "Essenziale";
+
+    private RuntimeFixes() {
+    }
+
+    private static Object field(Object obj, String str) throws Exception {
+        for (Class<?> superclass = obj.getClass(); superclass != null; superclass = superclass.getSuperclass()) {
+            try {
+                Field declaredField = superclass.getDeclaredField(str);
+                declaredField.setAccessible(true);
+                return declaredField.get(obj);
+            } catch (NoSuchFieldException e) {
+            }
+        }
+        throw new NoSuchFieldException(str);
+    }
+
+    private static void call(Object obj, String str, Class<?>[] clsArr, Object... objArr) throws Exception {
+        Method method = obj.getClass().getMethod(str, clsArr);
+        method.setAccessible(true);
+        method.invoke(obj, objArr);
+    }
+
+    private static void nativeCall(String str, Class<?>[] clsArr, Object... objArr) throws Exception {
+        Method declaredMethod = Class.forName("J.N").getDeclaredMethod(str, clsArr);
+        declaredMethod.setAccessible(true);
+        declaredMethod.invoke(null, objArr);
+    }
+
+    public static int tabUndoDuration(Object obj) {
+        try {
+            int iIntValue = ((Number) field(obj, "n")).intValue();
+            return (iIntValue == 11 || iIntValue == 12 || iIntValue == 30 || iIntValue == 65 || iIntValue == 66) ? 3000 : 0;
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not determine tab undo duration", th);
+            return 0;
+        }
+    }
+
+    public static void onAndroidPermissionComplete(Object obj) {
+        try {
+            try {
+                Object objField = field(obj, "t");
+                if (objField == null) {
+                    Field declaredField = obj.getClass().getDeclaredField("w");
+                    declaredField.setAccessible(true);
+                    declaredField.setByte(obj, (byte) 0);
+                    try {
+                        call(obj, "r", new Class[0], new Object[0]);
+                        return;
+                    } catch (Throwable th) {
+                        Log.w(TAG, "Could not close permission prompt", th);
+                        return;
+                    }
+                }
+                int iIntValue = ((Number) field(obj, "w")).intValue();
+                long jLongValue = ((Number) field(objField, "a")).longValue();
+                if (isLocation(objField)) {
+                    nativeCall("VIJ", new Class[]{Integer.TYPE, Integer.TYPE, Long.TYPE}, 59, 1, Long.valueOf(jLongValue));
+                } else if (iIntValue == 5 || iIntValue == 6) {
+                    nativeCall("VJ", new Class[]{Integer.TYPE, Long.TYPE}, Integer.valueOf(iIntValue == 5 ? 366 : 367), Long.valueOf(jLongValue));
+                } else {
+                    nativeCall("VJ", new Class[]{Integer.TYPE, Long.TYPE}, 369, Long.valueOf(jLongValue));
+                }
+                call(obj, "r", new Class[0], new Object[0]);
+            } catch (Throwable th2) {
+                try {
+                    Log.e(TAG, "Could not finish Android permission callback", th2);
+                    call(obj, "r", new Class[0], new Object[0]);
+                } catch (Throwable th3) {
+                    try {
+                        call(obj, "r", new Class[0], new Object[0]);
+                    } catch (Throwable th4) {
+                        Log.w(TAG, "Could not close permission prompt", th4);
+                    }
+                    throw th3;
+                }
+            }
+        } catch (Throwable th5) {
+            Log.w(TAG, "Could not close permission prompt", th5);
+        }
+    }
+
+    private static boolean isLocation(Object obj) {
+        try {
+            int[] iArr = (int[]) field(obj, "j");
+            return iArr.length == 1 && iArr[0] == 5;
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+    private static boolean hasLocationPermission(Object obj) {
+        try {
+            Context context = (Context) ((WeakReference) field(field(obj, "c"), "x")).get();
+            if (context == null) {
+                return false;
+            }
+            return context.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == 0 || context.checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == 0;
+        } catch (Throwable th) {
+            Log.w(TAG, "Could not check Android location permission", th);
+            return false;
+        }
+    }
+}
