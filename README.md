@@ -19,7 +19,7 @@ La versione inclusa di BurnWalls è **73.0.3**, adattata a Manifest V3. Riunisce
 
 L'APK Android è nella sezione [Releases](../../releases). La build di riferimento è **v51**, versione Android `153.0.8010.37-essenziale.51`, package `org.essenziale.lite`.
 
-Per aggiornare un'installazione esistente la firma deve coincidere. Una build firmata con una chiave diversa richiede la disinstallazione della precedente, che può cancellare i dati locali: esportare prima i preferiti.
+
 
 ## Cosa contiene questo repository
 
